@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أدوات الصف</title>
+<style>
+  :root { --bg:#f6f7f4; --card:#fff; --text:#1d2521; --muted:#5d6a63; --line:#dde3de; --accent:#0f766e; --on:#fff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111614; --card:#1a211e; --text:#e8eeea; --muted:#9dada4; --line:#2c3732; --accent:#2dd4bf; --on:#06201c; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,"Segoe UI",Tahoma,sans-serif; line-height:1.6; }
+  main { max-width:640px; margin:auto; padding:16px; }
+  h1 { margin:8px 0 0; font-size:1.6rem; }
+  h2 { margin:0 0 10px; font-size:1.1rem; }
+  p.sub { margin:0 0 16px; color:var(--muted); }
+  section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; }
+  textarea, input { width:100%; font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:10px; }
+  input[type=number] { width:90px; }
+  button { font:inherit; cursor:pointer; border:0; border-radius:10px; padding:10px 16px; background:var(--accent); color:var(--on); font-weight:600; }
+  button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .big { font-size:2.2rem; font-weight:700; text-align:center; margin:10px 0; min-height:1.6em; overflow-wrap:anywhere; }
+  #clock { direction:ltr; font-size:3.4rem; font-variant-numeric:tabular-nums; }
+  .note { color:var(--muted); font-size:.9rem; margin:8px 0 0; }
+  .group { border:1px solid var(--line); border-radius:10px; padding:10px; margin-top:10px; overflow-wrap:anywhere; }
+  .group strong { display:block; color:var(--accent); }
+  .score { display:flex; align-items:center; gap:8px; margin-top:8px; }
+  .score input { flex:1; min-width:0; }
+  .score output { min-width:3ch; text-align:center; font-size:1.4rem; font-weight:700; }
+  footer { text-align:center; color:var(--muted); font-size:.85rem; padding:8px 0 20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>أدوات الصف</h1>
+  <p class="sub">تعمل بدون إنترنت، وأسماء الطلاب تبقى في جهازك فقط.</p>
+
+  <section>
+    <h2>قائمة الطلاب</h2>
+    <textarea id="names" rows="6" aria-label="أسماء الطلاب" placeholder="اكتب كل اسم في سطر"></textarea>
+    <div class="row" style="margin-top:8px">
+      <span class="note" id="count" style="margin:0;flex:1"></span>
+      <button class="ghost" id="clear">مسح القائمة</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>اختيار طالب عشوائي</h2>
+    <div class="big" id="picked" aria-live="polite">—</div>
+    <div class="row">
+      <button id="pick">اختر طالبًا</button>
+      <button class="ghost" id="newRound">جولة جديدة</button>
+    </div>
+    <p class="note" id="remaining">لا يتكرر الاسم حتى يأخذ الجميع دورهم.</p>
+  </section>
+
+  <section>
+    <h2>توزيع المجموعات</h2>
+    <div class="row">
+      <label for="groupCount">عدد المجموعات</label>
+      <input id="groupCount" type="number" min="2" max="20" value="4">
+      <button id="split">وزّع</button>
+    </div>
+    <div id="groups" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <h2>المؤقت</h2>
+    <div class="big" id="clock">05:00</div>
+    <div class="row">
+      <label for="minutes">الدقائق</label>
+      <input id="minutes" type="number" min="1" max="180" value="5">
+      <button id="start">ابدأ</button>
+      <button class="ghost" id="reset">إعادة</button>
+    </div>
+    <p class="note" id="timerMsg" aria-live="polite"></p>
+  </section>
+
+  <section>
+    <h2>نقاط الفرق</h2>
+    <div id="scores"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="addTeam">أضف فريقًا</button>
+      <button class="ghost" id="zero">تصفير النقاط</button>
+    </div>
+  </section>
+
+  <footer>مشروع مفتوح المصدر برخصة MIT</footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+
+  const store = {
+    get(key, fallback) {
+      try { const v = JSON.parse(localStorage.getItem("classroom-tools:" + key)); return v ?? fallback; }
+      catch { return fallback; }
+    },
+    set(key, value) {
+      try { localStorage.setItem("classroom-tools:" + key, JSON.stringify(value)); } catch {}
+    }
+  };
+
+  const getNames = () => $("names").value.split("\n").map((s) => s.trim()).filter(Boolean);
+
+  function shuffle(list) {
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // ---- الأسماء والاختيار العشوائي ----
+  let queue = null;
+
+  function resetRound() {
+    queue = null;
+    $("picked").textContent = "—";
+    $("remaining").textContent = "لا يتكرر الاسم حتى يأخذ الجميع دورهم.";
+  }
+
+  function updateCount() { $("count").textContent = "عدد الطلاب: " + getNames().length; }
+
+  $("names").value = store.get("names", "");
+  updateCount();
+  $("names").addEventListener("input", () => {
+    store.set("names", $("names").value);
+    updateCount();
+    resetRound();
+    $("groups").replaceChildren();
+  });
+
+  $("clear").addEventListener("click", () => {
+    if (!$("names").value || !confirm("مسح جميع الأسماء؟")) return;
+    $("names").value = "";
+    $("names").dispatchEvent(new Event("input"));
+  });
+
+  $("pick").addEventListener("click", () => {
+    const names = getNames();
+    if (!names.length) { $("picked").textContent = "أضف الأسماء أولًا"; return; }
+    if (!queue || !queue.length) queue = shuffle(names);
+    $("picked").textContent = queue.pop();
+    $("remaining").textContent = queue.length ? "المتبقي في الجولة: " + queue.length : "انتهت الجولة، الضغطة التالية تبدأ جولة جديدة.";
+  });
+  $("newRound").addEventListener("click", resetRound);
+
+  // ---- المجموعات ----
+  $("split").addEventListener("click", () => {
+    const names = getNames();
+    const box = $("groups");
+    box.replaceChildren();
+    if (names.length < 2) { box.textContent = "أضف اسمين على الأقل."; return; }
+    const wanted = Math.floor(Number($("groupCount").value)) || 2;
+    const n = Math.min(Math.max(wanted, 2), 20, names.length);
+    $("groupCount").value = n;
+    const groups = Array.from({ length: n }, () => []);
+    shuffle(names).forEach((name, i) => groups[i % n].push(name));
+    groups.forEach((members, i) => {
+      const div = document.createElement("div");
+      div.className = "group";
+      const title = document.createElement("strong");
+      title.textContent = "المجموعة " + (i + 1);
+      div.append(title, members.join("، "));
+      box.append(div);
+    });
+  });
+
+  // ---- المؤقت ----
+  let timer = null, endAt = 0, left = 300000, audio = null;
+
+  const minutesMs = () => Math.min(Math.max(Number($("minutes").value) || 1, 1), 180) * 60000;
+
+  function show(ms) {
+    const s = Math.ceil(ms / 1000);
+    $("clock").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  }
+
+  function stop(label) { clearInterval(timer); timer = null; $("start").textContent = label; }
+
+  function beep() {
+    if (!audio) return;
+    [0, 0.35, 0.7].forEach((t) => {
+      const osc = audio.createOscillator(), gain = audio.createGain();
+      osc.frequency.value = 880;
+      gain.gain.value = 0.2;
+      osc.connect(gain).connect(audio.destination);
+      osc.start(audio.currentTime + t);
+      osc.stop(audio.currentTime + t + 0.2);
+    });
+  }
+
+  function tick() {
+    left = Math.max(endAt - Date.now(), 0);
+    show(left);
+    if (left === 0) { stop("ابدأ"); $("timerMsg").textContent = "انتهى الوقت!"; beep(); }
+  }
+
+  function resetTimer() {
+    stop("ابدأ");
+    left = minutesMs();
+    show(left);
+    $("timerMsg").textContent = "";
+  }
+
+  $("start").addEventListener("click", () => {
+    if (timer) { tick(); if (timer) stop("استئناف"); return; }
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {}
+    if (left === 0) left = minutesMs();
+    $("timerMsg").textContent = "";
+    endAt = Date.now() + left;
+    timer = setInterval(tick, 200);
+    $("start").textContent = "إيقاف مؤقت";
+    tick();
+  });
+  $("reset").addEventListener("click", resetTimer);
+  $("minutes").addEventListener("input", resetTimer);
+
+  // ---- النقاط ----
+  let teams = store.get("teams", [{ name: "الفريق 1", score: 0 }, { name: "الفريق 2", score: 0 }]);
+
+  function button(text, label, onClick) {
+    const b = document.createElement("button");
+    b.textContent = text;
+    b.setAttribute("aria-label", label);
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  function renderTeams() {
+    $("scores").replaceChildren(...teams.map((team, i) => {
+      const row = document.createElement("div");
+      row.className = "score";
+      const name = document.createElement("input");
+      name.value = team.name;
+      name.setAttribute("aria-label", "اسم الفريق");
+      name.addEventListener("input", () => { team.name = name.value; store.set("teams", teams); });
+      const out = document.createElement("output");
+      out.textContent = team.score;
+      const change = (d) => () => { team.score += d; out.textContent = team.score; store.set("teams", teams); };
+      const remove = button("×", "حذف الفريق", () => { teams.splice(i, 1); store.set("teams", teams); renderTeams(); });
+      remove.className = "ghost";
+      row.append(name, button("−", "إنقاص نقطة", change(-1)), out, button("+", "إضافة نقطة", change(1)), remove);
+      return row;
+    }));
+  }
+
+  $("addTeam").addEventListener("click", () => {
+    teams.push({ name: "الفريق " + (teams.length + 1), score: 0 });
+    store.set("teams", teams);
+    renderTeams();
+  });
+  $("zero").addEventListener("click", () => {
+    if (!confirm("تصفير نقاط جميع الفرق؟")) return;
+    teams.forEach((t) => (t.score = 0));
+    store.set("teams", teams);
+    renderTeams();
+  });
+  renderTeams();
+})();
+</script>
+</body>
+</html>
