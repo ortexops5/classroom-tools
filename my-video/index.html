@@ -1,70 +1,544 @@
 <!doctype html>
 <!--
-  A givemotion composition. Edit freely.
-  Preview:  npx givemotion dev index.html
-  Check:    npx givemotion check index.html
-  Look:     npx givemotion snapshot index.html   (open snapshots/sheet.png)
-  Render:   npx givemotion render index.html -o out/video.mp4
+  HALO SEVEN — a neon-noir orbital city. Original world; the mood is classic cyberpunk noir
+  (rain, smog, neon, flying traffic, a tower that watches), not any specific film.
+
+  DIRECTION
+  Look: anamorphic 2.39:1 letterbox, near-black space, magenta + cyan neon, amber windows, smog haze,
+        rain, grain + vignette + faint scanlines. One neon key word per frame.
+  Type: Bebas Neue for titles (200 px, wide tracking, neon tube glow, flickers on like a sign);
+        Space Grotesk 600 for lines (88 px); JetBrains Mono 24-28 px for HUD kickers in cyan.
+  Motion: slow and heavy. Camera drifts sine/quad, never snaps. Text rises out of blur (expo.out),
+          leaves upward into blur (power2.in, shorter). Neon titles flicker on instead of fading.
+  Hand-overs: one continuous camera: orbit -> dive into the ring's lights -> descend into the street
+              -> pan to the Spire (planted early, dim in the distance) -> tilt up its length, through the
+              smog, into space -> the ring drops back into frame for the end card.
+  SHOT LIST (21 s)
+  0.0-4.6   Orbit. Planet below, ring city lit around it. Push 1.05. HUD "LOW ORBIT · 2099" types,
+            HALO SEVEN flickers on (0.9), sub line (2.0). Title leaves 4.2.
+  4.5-5.6   Dive into the ring's front lights (exponential zoom), magenta flash.
+  5.3-12.6  Street level in the rain. Camera settles from above, pans right; flying cars cross,
+            neon signs buzz. Caption "Forty million lives. / No sunrise." 6.6-11.9. A close car
+            whips past at 8.2. The Spire is visible far right from ~6 s and the pan lands on it.
+  12.4-17.6 Tilt up the Spire: halo rings, searchlights, a hologram ad. "THE SPIRE · 4.2 KM /
+            Always watching." 13.2-16.3. Through the smog layer, rain stops, stars appear.
+  17.1-21.0 Orbit again: the ring drops into frame, settles. End card HALO SEVEN flickers on (18.3),
+            "Neon never sleeps." (19.2). Hold.
 -->
-<html data-width="1920" data-height="1080" data-fps="30">
+<html data-width="1920" data-height="1080" data-fps="30" data-duration="21" data-background="#020205">
 <head>
 <meta charset="utf-8">
 <style>
-  :root { --accent: #8ea2ff; --accent-2: #5eead4; }
-  body {
-    background: radial-gradient(120% 120% at 20% 0%, #1a1f35 0%, #0a0b10 55%);
-    color: #f4f6fb;
-    font-family: Inter, "SF Pro Display", system-ui, -apple-system, "Segoe UI", sans-serif;
+  :root {
+    --bg: #020205; --ink: #eaf2ff; --muted: #9aa6c4;
+    --mag: #ff2fd2; --cyan: #3ef0ff; --amber: #ffb04a;
+    --bar: 138px;
   }
-  .scene { display: grid; place-items: center; padding: 0 160px; }
-  .stack { display: flex; flex-direction: column; align-items: center; gap: 28px; text-align: center; }
-  .kicker { font-size: 30px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); }
-  h1 { margin: 0; font-size: 140px; line-height: 1; letter-spacing: -.04em; font-weight: 800; }
-  h2 { margin: 0; font-size: 96px; line-height: 1.05; letter-spacing: -.03em; font-weight: 800; max-width: 16ch; }
-  p  { margin: 0; font-size: 44px; color: #b7bfd3; max-width: 30ch; }
-  .grad { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  body { background: var(--bg); color: var(--ink); font-family: 'Space Grotesk', Inter, sans-serif; overflow: hidden; }
+  #cv { position: absolute; inset: 0; width: 1920px; height: 1080px; }
 
-  /* Scene 2: three cards that pop in one after another */
-  .cards { display: flex; gap: 40px; }
-  .card { width: 470px; padding: 48px; border-radius: 28px; background: #141826; border: 1px solid #ffffff14;
-          box-shadow: 0 30px 80px #0007; text-align: left; }
-  .card b { display: block; font-size: 50px; margin: 26px 0 12px; letter-spacing: -.01em; }
-  .card span { font-size: 34px; color: #9aa3b8; line-height: 1.35; }
-  .icon { width: 84px; height: 84px; border-radius: 22px; display: grid; place-items: center; font-size: 44px; }
+  /* ---------- type ---------- */
+  .hud { font-family: 'JetBrains Mono', monospace; font-size: 26px; letter-spacing: .32em; color: var(--cyan);
+         text-transform: uppercase; text-shadow: 0 0 12px rgb(62 240 255 / .6); }
+  .neon { font-family: 'Bebas Neue', sans-serif; font-size: 210px; line-height: .9; letter-spacing: .16em;
+          color: #ffe6f8; white-space: nowrap;
+          text-shadow: 0 0 6px #fff, 0 0 18px var(--mag), 0 0 42px var(--mag), 0 0 90px rgb(255 47 210 / .7); }
+  .neon span { display: inline-block; }
+  .line { font-size: 88px; font-weight: 600; letter-spacing: -.02em; line-height: 1.02; margin: 0;
+          text-shadow: 0 4px 30px rgb(0 0 0 / .8); }
+  .line em { font-style: normal; color: var(--mag); text-shadow: 0 0 24px rgb(255 47 210 / .8), 0 4px 30px #000; }
+  .sub { font-size: 38px; color: var(--muted); letter-spacing: .02em; }
 
-  /* Scene 3: a number that counts up (this video is 10 s at 30 fps: 300 frames) */
-  .big { font-size: 220px; font-weight: 800; letter-spacing: -.05em; line-height: .9; font-variant-numeric: tabular-nums; }
-  .orb { position: absolute; width: 900px; height: 900px; border-radius: 50%;
-         background: radial-gradient(closest-side, #8ea2ff40, transparent); animation: pulse 4s ease-in-out infinite; }
+  #titleA, #titleD { position: absolute; left: 0; right: 0; top: 150px; display: flex; flex-direction: column;
+                     align-items: center; gap: 16px; text-align: center; }
+  #capB::before, #capC::before { content: ''; position: absolute; inset: -140px -260px -120px -200px; z-index: -1;
+    background: radial-gradient(closest-side, rgb(4 2 10 / .78), rgb(4 2 10 / .45) 60%, transparent); }
+  #capB { position: absolute; left: 140px; bottom: 200px; display: flex; flex-direction: column; gap: 22px; }
+  #capC { position: absolute; left: 140px; top: 330px; display: flex; flex-direction: column; gap: 22px; }
+
+  /* ---------- finish ---------- */
+  .flash { position: absolute; inset: 0; opacity: 0;
+           background: radial-gradient(60% 60% at 50% 70%, #fff 0%, #ff8ae6 35%, #5a1a6a 75%, #12061a 100%); }
+  .scan { position: absolute; inset: 0; opacity: .10; mix-blend-mode: overlay;
+          background: repeating-linear-gradient(0deg, #000 0 1px, transparent 1px 4px); }
+  .vignette { position: absolute; inset: 0;
+              background: radial-gradient(80% 85% at 50% 50%, transparent 52%, rgb(0 0 0 / .7)); }
+  .grain { position: absolute; inset: -50%; opacity: .08; mix-blend-mode: overlay; animation: grain .5s steps(5) infinite;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  @keyframes grain { 0% { translate: 0 0 } 20% { translate: -5% 3% } 40% { translate: 4% -6% } 60% { translate: -3% 5% } 80% { translate: 6% 2% } }
+  .bar { position: absolute; left: 0; right: 0; height: var(--bar); background: #000; }
+  .bar.top { top: 0; } .bar.bot { bottom: 0; }
+  .meta { position: absolute; font-family: 'JetBrains Mono', monospace; font-size: 24px; letter-spacing: .25em;
+          color: #9ea8c6; text-transform: uppercase; }
+  #metaL { left: 140px; bottom: 56px; } #metaR { right: 140px; bottom: 56px; }
+  #rec { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: #ff3b4f; box-shadow: 0 0 10px #ff3b4f; margin-right: 6px; }
 </style>
 </head>
 <body>
-  <main data-sequence data-transition="push-up 0.7">
+<section class="scene" id="main" data-duration="21">
+  <canvas id="cv" width="1920" height="1080"></canvas>
+  <div class="flash"></div>
 
-    <section class="scene" data-duration="4" data-camera="push 1.04">
-      <div class="stack">
-        <div class="kicker" data-enter="fade-up 0.6">Made with givemotion</div>
-        <h1 data-split="words" data-enter="rise 0.9 0.15" data-stagger="0.08">HTML in, <span class="grad">video out</span></h1>
-        <p data-enter="fade-up 0.7 0.7">Write a web page. Get an MP4.</p>
-      </div>
-    </section>
+  <!-- Scene A: orbit title -->
+  <div id="titleA">
+    <div class="hud" id="hudA">Low orbit · year 2099</div>
+    <div class="neon" id="nameA" data-expect="in-by 2.0; gone-by 4.8"><span>H</span><span>A</span><span>L</span><span>O</span>&nbsp;<span>S</span><span>E</span><span>V</span><span>E</span><span>N</span></div>
+    <div class="sub" id="subA">A city wrapped around the sky.</div>
+  </div>
 
-    <section class="scene" data-duration="4.4" data-camera="pull 1.08">
-      <div class="cards" data-enter="pop 0.7 0.1" data-stagger="0.5">
-        <div class="card"><div class="icon" style="background:#8ea2ff22">✍️</div><b>Write HTML</b><span>Layout with CSS you already know.</span></div>
-        <div class="card"><div class="icon" style="background:#5eead422">🎬</div><b>Animate</b><span>CSS animations, or one attribute.</span></div>
-        <div class="card"><div class="icon" style="background:#fbbf2422">🚀</div><b>Render</b><span>Frame-exact MP4, in parallel.</span></div>
-      </div>
-    </section>
+  <!-- Street caption -->
+  <div id="capB">
+    <div class="hud" id="hudB">Sector 9 · night cycle 4,812</div>
+    <p class="line" id="lineB1">Forty million lives.</p>
+    <p class="line" id="lineB2" data-expect="in-by 9; gone-by 12.4"><em>No sunrise.</em></p>
+  </div>
 
-    <section class="scene" data-duration="3" data-camera="push 1.1">
-      <div class="orb"></div>
-      <div class="stack">
-        <div class="big grad" data-count="0 300" data-count-suffix=" frames" data-count-delay="0.5" data-count-duration="1.8"></div>
-        <p data-enter="fade-up 0.6 0.4">The same 300 frames, every time.</p>
-      </div>
-    </section>
+  <!-- Spire caption -->
+  <div id="capC">
+    <div class="hud" id="hudC">The Spire · 4.2 km</div>
+    <p class="line" id="lineC" data-expect="in-by 14.5; gone-by 16.8">Always <em>watching.</em></p>
+  </div>
 
-  </main>
+  <!-- End card -->
+  <div id="titleD">
+    <div class="hud" id="hudD">Halo-7 · orbital grid 0412</div>
+    <div class="neon" id="nameD" data-expect="in-by 19.2"><span>H</span><span>A</span><span>L</span><span>O</span>&nbsp;<span>S</span><span>E</span><span>V</span><span>E</span><span>N</span></div>
+    <div class="sub" id="subD">Neon never sleeps.</div>
+  </div>
+
+  <div class="scan"></div>
+  <div class="vignette"></div>
+  <div class="grain"></div>
+  <div class="bar top"></div>
+  <div class="bar bot"></div>
+  <div class="meta" id="metaL" data-check="carry-ok"><span id="rec"></span> CAM 07 · <span id="tc">00:00:00</span></div>
+  <div class="meta" id="metaR" data-check="carry-ok">Halo-7 // grid 0412</div>
+</section>
+
+<script>
+const W = 1920, H = 1080;
+const cv = document.getElementById('cv');
+const dpr = window.devicePixelRatio || 1;
+cv.width = W * dpr; cv.height = H * dpr;
+const ctx = cv.getContext('2d');
+
+/* ---------- helpers ---------- */
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+const c01 = v => Math.max(0, Math.min(1, v));
+const prog = (t, a, b) => c01((t - a) / (b - a));
+const smooth = (t, a, b) => { const p = prog(t, a, b); return p * p * (3 - 2 * p); };
+const outExpo = p => p >= 1 ? 1 : 1 - Math.pow(2, -10 * p);
+const outQuad = p => 1 - (1 - p) * (1 - p);
+const wrap = (v, lo, hi) => { const s = hi - lo; return ((((v - lo) % s) + s) % s) + lo; };
+const COL = { cyan: '62,240,255', mag: '255,47,210', amber: '255,176,74', white: '234,246,255', red: '255,59,79', teal: '60,255,190' };
+const rgba = (c, a) => `rgba(${COL[c]},${a})`;
+function glow(x, y, r, c, a) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, rgba(c, a)); g.addColorStop(0.35, rgba(c, a * 0.35)); g.addColorStop(1, rgba(c, 0));
+  ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+}
+
+/* ---------- precomputed world (seeded, identical every render) ---------- */
+const R = rng(2099);
+const stars = Array.from({ length: 750 }, () => ({ x: R() * 2400 - 240, y: R() * 1900 - 500, r: 0.4 + R() * R() * 2.2, ph: R() * 6.28 }));
+
+// Orbit: planet + ring
+const P = { x: 960, y: 1760, r: 1130 };
+const RING = { x: 960, y: 730, rx: 1360, ry: 200, rot: -0.06 };
+const pickCol = () => { const v = R(); return v < .5 ? 'amber' : v < .7 ? 'cyan' : v < .85 ? 'mag' : 'white'; };
+const ringLights = Array.from({ length: 3200 }, () => {
+  const tower = R() < 0.35;
+  return { th: R() * Math.PI * 2, off: tower ? -(10 + R() * R() * 70) : -R() * 14, c: pickCol(), a: 0.5 + R() * 0.5, ph: R() * 6.28 };
+});
+const ringHubs = Array.from({ length: 14 }, (_, i) => ({ th: (i / 14) * Math.PI * 2 + R() * 0.3, c: R() < .5 ? 'mag' : 'cyan', r: 60 + R() * 90 }));
+const planetLights = [];
+while (planetLights.length < 1100) {
+  const x = P.x + (R() * 2 - 1) * P.r, y = P.y - P.r + R() * 520;
+  if (Math.hypot(x - P.x, y - P.y) < P.r - 8) planetLights.push({ x, y, a: 0.15 + R() * 0.5, c: R() < .8 ? 'amber' : 'cyan' });
+}
+function ringPt(th, off) {
+  const lx = RING.rx * Math.cos(th), ly = RING.ry * Math.sin(th) + off;
+  const c = Math.cos(RING.rot), s = Math.sin(RING.rot);
+  return [RING.x + lx * c - ly * s, RING.y + lx * s + ly * c];
+}
+
+// City layers: fx = horizontal parallax, fy = vertical parallax
+const SIGN_WORDS = ['HOTEL', 'NOODLE', 'OPEN', 'BAR', 'SYNTH', '24H', 'DREAM', 'CLINIC', 'VOID', 'KARAOKE', 'RAMEN', 'NEON', 'ORBIT', 'DOCK'];
+function makeLayer(seed, x0, x1, wMin, wMax, hMin, hMax, gMin, gMax, signP) {
+  const r = rng(seed), out = []; let x = x0, i = 0;
+  while (x < x1) {
+    const w = wMin + r() * (wMax - wMin), h = hMin + r() * (hMax - hMin);
+    const b = { i: i++, x, w, h, lit: 0.12 + r() * 0.35, warm: r() < 0.7, ant: r() < 0.4 ? 40 + r() * 120 : 0 };
+    if (r() < signP) b.sign = { word: SIGN_WORDS[Math.floor(r() * SIGN_WORDS.length)], c: r() < .45 ? 'mag' : r() < .7 ? 'cyan' : r() < .85 ? 'amber' : 'teal',
+      dx: 10 + r() * Math.max(10, w - 60), dy: 60 + r() * 200, flick: r() < 0.3 };
+    out.push(b); x += w + gMin + r() * (gMax - gMin);
+  }
+  return out;
+}
+const L_FAR  = { fx: 0.30, fy: 0.55, color: '#120e22', win: [5, 3, 14, 20], wa: 0.35, b: makeLayer(11, -300, 3000, 40, 130, 260, 620, 0, 25, 0) };
+const L_MID  = { fx: 0.60, fy: 0.85, color: '#0b0915', win: [6, 4, 15, 22], wa: 0.75, b: makeLayer(23, -300, 4200, 100, 240, 380, 860, 15, 70, 0.55) };
+const L_NEAR = { fx: 1.25, fy: 1.25, color: '#050409', win: [8, 5, 20, 30], wa: 0.9,  b: makeLayer(37, -500, 7000, 220, 420, 260, 980, 380, 950, 0.5) };
+const SPIRE = { x: 2300, fx: 0.80, fy: 1.0, base: 420, tipY: -1750 };
+
+const cars = Array.from({ length: 34 }, () => {
+  const f = 0.35 + R() * 0.75;
+  return { f, x0: R() * 3000, y: 180 + R() * 520, v: (R() < .5 ? -1 : 1) * (120 + R() * 380), bob: R() * 6.28, c: R() < .6 ? 'white' : 'cyan' };
+});
+const rain = Array.from({ length: 520 }, () => ({ x: R() * 2300 - 100, y: R() * 1300, len: 25 + R() * 55, sp: 1500 + R() * 900, a: 0.08 + R() * 0.2 }));
+
+/* ---------- drawing ---------- */
+function drawStars(t, a, ox, oy) {
+  if (a <= 0) return;
+  for (const s of stars) {
+    const tw = 0.55 + 0.45 * Math.sin(t * 2.2 + s.ph);
+    ctx.fillStyle = `rgba(220,230,255,${a * tw * (0.35 + s.r * 0.3)})`;
+    ctx.fillRect(s.x + ox, s.y + oy, s.r, s.r);
+  }
+}
+
+function drawOrbit(t, alpha, s, fx, fy, ty) {
+  if (alpha <= 0) return;
+  ctx.save(); ctx.globalAlpha = alpha;
+  ctx.fillStyle = '#020207'; ctx.fillRect(0, 0, W, H);
+  // stars: far away, barely move with the camera
+  ctx.save(); ctx.translate(fx, fy); ctx.scale(1 + (s - 1) * 0.08, 1 + (s - 1) * 0.08); ctx.translate(-fx, -fy + ty * 0.3);
+  drawStars(t, 1, 0, 0); ctx.restore();
+
+  ctx.save(); ctx.translate(fx, fy); ctx.scale(s, s); ctx.translate(-fx, -fy + ty);
+  // nebula haze behind the planet
+  const neb = ctx.createRadialGradient(1500, 300, 0, 1500, 300, 900);
+  neb.addColorStop(0, 'rgba(120,30,140,0.22)'); neb.addColorStop(1, 'rgba(120,30,140,0)');
+  ctx.fillStyle = neb; ctx.fillRect(400, -700, 2200, 2000);
+
+  // ring: back half
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#0c0a17'; ctx.lineWidth = 20;
+  ctx.beginPath(); ctx.ellipse(RING.x, RING.y, RING.rx, RING.ry, RING.rot, Math.PI, Math.PI * 2); ctx.stroke();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const L of ringLights) {
+    const sn = Math.sin(L.th); if (sn > 0) continue;
+    const [x, y] = ringPt(L.th, L.off * 0.6);
+    ctx.fillStyle = rgba(L.c, L.a * 0.7 * (0.8 + 0.2 * Math.sin(t * 3 + L.ph)));
+    ctx.fillRect(x, y, 2, 2);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+
+  // planet
+  const pg = ctx.createRadialGradient(P.x - 300, P.y - 900, 100, P.x, P.y, P.r);
+  pg.addColorStop(0, '#1a2340'); pg.addColorStop(0.55, '#0a0e1e'); pg.addColorStop(1, '#04050b');
+  ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(P.x, P.y, P.r, 0, Math.PI * 2); ctx.fill();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const p of planetLights) { ctx.fillStyle = rgba(p.c, p.a * 0.5); ctx.fillRect(p.x, p.y, 1.6, 1.6); }
+  const ag = ctx.createRadialGradient(P.x, P.y, P.r - 40, P.x, P.y, P.r + 110);
+  ag.addColorStop(0, 'rgba(62,240,255,0)'); ag.addColorStop(0.28, 'rgba(62,240,255,0.55)');
+  ag.addColorStop(0.45, 'rgba(110,150,255,0.22)'); ag.addColorStop(1, 'rgba(62,120,255,0)');
+  ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(P.x, P.y, P.r + 110, 0, Math.PI * 2); ctx.fill();
+  glow(P.x - 820, P.y - 770, 420, 'amber', 0.35);   // sun glint on the limb
+  ctx.globalCompositeOperation = 'source-over';
+
+  // ring: front half
+  ctx.strokeStyle = '#08070f'; ctx.lineWidth = 36;
+  ctx.beginPath(); ctx.ellipse(RING.x, RING.y, RING.rx, RING.ry, RING.rot, 0, Math.PI); ctx.stroke();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = 'rgba(255,150,80,0.10)'; ctx.lineWidth = 90;
+  ctx.beginPath(); ctx.ellipse(RING.x, RING.y - 20, RING.rx, RING.ry, RING.rot, 0.02, Math.PI - 0.02); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,47,210,0.10)'; ctx.lineWidth = 40;
+  ctx.beginPath(); ctx.ellipse(RING.x, RING.y - 30, RING.rx, RING.ry, RING.rot, Math.PI + 0.02, Math.PI * 2 - 0.02); ctx.stroke();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.strokeStyle = 'rgba(62,240,255,0.5)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(RING.x, RING.y + 16, RING.rx, RING.ry, RING.rot, 0.05, Math.PI - 0.05); ctx.stroke();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const h of ringHubs) {
+    const sn = Math.sin(h.th); const [x, y] = ringPt(h.th, -20);
+    glow(x, y, h.r * (sn > 0 ? 1.3 : 0.7), h.c, sn > 0 ? 0.4 : 0.2);
+  }
+  for (const L of ringLights) {
+    const sn = Math.sin(L.th); if (sn <= 0) continue;
+    const [x, y] = ringPt(L.th, L.off);
+    const sz = 1.8 + sn * 2.6;
+    ctx.fillStyle = rgba(L.c, L.a * (0.75 + 0.25 * Math.sin(t * 3 + L.ph)));
+    ctx.fillRect(x, y, sz, sz);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawBuilding(L, b, x, top, t) {
+  const fullH = b.h + 1400;
+  ctx.fillStyle = L.color; ctx.fillRect(x, top, b.w, fullH);
+  const [ww, wh, sx, sy] = L.win;
+  const cols = Math.floor((b.w - 16) / sx);
+  const r0 = Math.max(0, Math.floor((-top) / sy)), r1 = Math.min(Math.floor(fullH / sy), Math.ceil((H - top) / sy));
+  for (let r = r0; r < r1; r++) {
+    for (let c = 0; c < cols; c++) {
+      const hv = hash(b.i * 31 + c + L.fx * 1000, r);
+      if (hv > b.lit) continue;
+      const warm = b.warm ? hv < b.lit * 0.85 : hv < b.lit * 0.2;
+      ctx.fillStyle = warm ? rgba('amber', L.wa * (0.35 + hv)) : rgba('cyan', L.wa * (0.3 + hv));
+      ctx.fillRect(x + 8 + c * sx, top + 14 + r * sy, ww, wh);
+    }
+  }
+  if (b.ant) {
+    ctx.fillStyle = L.color; ctx.fillRect(x + b.w * 0.5 - 2, top - b.ant, 4, b.ant);
+    const on = Math.sin(t * 2.4 + b.i * 1.7) > 0.3;
+    if (on) { ctx.globalCompositeOperation = 'lighter'; glow(x + b.w * 0.5, top - b.ant, 14, 'red', 0.9); ctx.globalCompositeOperation = 'source-over'; }
+  }
+  if (b.sign) drawSign(b, x + Math.min(b.sign.dx, b.w - 50), top + b.sign.dy, t, L === L_NEAR ? 1.5 : 1);
+}
+
+function drawSign(b, x, y, t, k) {
+  const S = b.sign, n = S.word.length, cw = 40 * k, ch = 38 * k;
+  let a = 1;
+  if (S.flick) { const f = hash(Math.floor(t * 14), b.i); a = f < 0.12 ? 0.15 : f < 0.2 ? 0.55 : 1; }
+  ctx.fillStyle = '#0a0610'; ctx.fillRect(x, y, cw, ch * n + 16 * k);
+  ctx.globalCompositeOperation = 'lighter';
+  glow(x + cw / 2, y + (ch * n) / 2, ch * n * 0.75, S.c, 0.22 * a);
+  ctx.strokeStyle = rgba(S.c, 0.9 * a); ctx.lineWidth = 2 * k; ctx.strokeRect(x, y, cw, ch * n + 16 * k);
+  ctx.font = `${Math.round(34 * k)}px "Bebas Neue", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.shadowColor = rgba(S.c, a); ctx.shadowBlur = 14 * k;
+  ctx.fillStyle = `rgba(255,240,250,${0.95 * a})`;
+  for (let i = 0; i < n; i++) ctx.fillText(S.word[i], x + cw / 2, y + 10 * k + i * ch);
+  ctx.shadowBlur = 0; ctx.globalCompositeOperation = 'source-over';
+}
+
+function drawLayer(L, camX, camY, t) {
+  const ox = -camX * L.fx, oy = camY * L.fy;
+  for (const b of L.b) {
+    const x = b.x + ox;
+    if (x > W + 60 || x + b.w < -60) continue;
+    const top = H - b.h + oy;
+    if (top > H) continue;
+    drawBuilding(L, b, x, top, t);
+  }
+}
+
+function fog(y0, y1, c, a) {
+  const g = ctx.createLinearGradient(0, y0, 0, y1);
+  g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(0.6, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},${a * 0.6})`);
+  ctx.fillStyle = g; ctx.fillRect(0, y0, W, y1 - y0);
+}
+
+function drawSpire(camX, camY, t) {
+  const sx = SPIRE.x - camX * SPIRE.fx, oy = camY * SPIRE.fy;
+  if (sx < -900 || sx > W + 900) return;
+  const baseY = H + SPIRE.base + oy, neckY = SPIRE.tipY + 250 + oy, tipY = SPIRE.tipY + oy;
+  const halfW = y => 30 + 180 * c01((y - neckY) / (baseY - neckY)) ** 0.8;
+  // searchlights (behind)
+  ctx.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 2; k++) {
+    const ang = -Math.PI / 2 + Math.sin(t * 0.45 + k * 2.4) * 0.55 + (k ? 0.25 : -0.25);
+    const ox = sx, oyb = neckY + 120, len = 2600, spread = 0.05;
+    const g = ctx.createLinearGradient(ox, oyb, ox + Math.cos(ang) * len, oyb + Math.sin(ang) * len);
+    g.addColorStop(0, 'rgba(220,240,255,0.22)'); g.addColorStop(1, 'rgba(220,240,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(ox, oyb);
+    ctx.lineTo(ox + Math.cos(ang - spread) * len, oyb + Math.sin(ang - spread) * len);
+    ctx.lineTo(ox + Math.cos(ang + spread) * len, oyb + Math.sin(ang + spread) * len); ctx.closePath(); ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  // body
+  const bg = ctx.createLinearGradient(sx - 200, 0, sx + 200, 0);
+  bg.addColorStop(0, '#07060d'); bg.addColorStop(0.45, '#14112a'); bg.addColorStop(0.55, '#0e0c1d'); bg.addColorStop(1, '#040308');
+  ctx.fillStyle = bg; ctx.beginPath();
+  ctx.moveTo(sx - halfW(baseY), baseY); ctx.lineTo(sx - 30, neckY); ctx.lineTo(sx, tipY); ctx.lineTo(sx + 30, neckY); ctx.lineTo(sx + halfW(baseY), baseY);
+  ctx.closePath(); ctx.fill();
+  // rim light
+  ctx.strokeStyle = 'rgba(62,240,255,0.35)'; ctx.lineWidth = 2; ctx.beginPath();
+  ctx.moveTo(sx - halfW(baseY), baseY); ctx.lineTo(sx - 30, neckY); ctx.lineTo(sx, tipY); ctx.stroke();
+  // windows + light bands
+  const y0 = Math.max(neckY, -20), y1 = Math.min(baseY, H + 20);
+  for (let y = Math.ceil((y0 - oy) / 24) * 24 + oy; y < y1; y += 24) {
+    const hw = halfW(y), row = Math.round((y - oy) / 24);
+    if (row % 11 === 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = rgba('mag', 0.55); ctx.fillRect(sx - hw, y, hw * 2, 3);
+      ctx.globalCompositeOperation = 'source-over'; continue; }
+    for (let x = -hw + 10; x < hw - 10; x += 16) {
+      const h = hash(row, Math.round(x)); if (h > 0.3) continue;
+      ctx.fillStyle = rgba(h < 0.25 ? 'amber' : 'cyan', 0.3 + h * 1.5); ctx.fillRect(sx + x, y, 6, 4);
+    }
+  }
+  // halo rings with orbiting lights
+  ctx.globalCompositeOperation = 'lighter';
+  [[-150, 300], [-700, 220], [-1250, 150]].forEach(([wy, rx], k) => {
+    const y = wy + oy; if (y < -200 || y > H + 200) return;
+    ctx.strokeStyle = rgba('cyan', 0.45); ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(sx, y, rx, rx * 0.16, 0, 0, Math.PI * 2); ctx.stroke();
+    glow(sx, y, rx * 1.1, 'cyan', 0.08);
+    for (let i = 0; i < 12; i++) {
+      const a = t * (0.5 + k * 0.2) * (k % 2 ? -1 : 1) + (i / 12) * Math.PI * 2;
+      const front = Math.sin(a) > 0;
+      glow(sx + Math.cos(a) * rx, y + Math.sin(a) * rx * 0.16, front ? 10 : 6, i % 3 ? 'cyan' : 'mag', front ? 1 : 0.4);
+    }
+  });
+  const beat = 0.5 + 0.5 * Math.sin(t * 4);
+  glow(sx, tipY, 40 + beat * 40, 'red', 0.5 + beat * 0.5);
+  ctx.globalCompositeOperation = 'source-over';
+  // hologram ad floating beside the Spire
+  const hx = sx + 280, hy = -260 + oy, hw = 420, hh = 250;
+  if (hy < H + 50 && hy + hh > -50) {
+    const fl = hash(Math.floor(t * 10), 77) < 0.1 ? 0.4 : 1;
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = rgba('mag', 0.10 * fl); ctx.fillRect(hx, hy, hw, hh);
+    for (let y = 0; y < hh; y += 6) { ctx.fillStyle = rgba('mag', 0.06 * fl); ctx.fillRect(hx, hy + y, hw, 2); }
+    ctx.strokeStyle = rgba('mag', 0.7 * fl); ctx.lineWidth = 2; ctx.strokeRect(hx, hy, hw, hh);
+    ctx.font = '96px "Bebas Neue", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = rgba('mag', 1); ctx.shadowBlur = 20; ctx.fillStyle = `rgba(255,220,250,${0.85 * fl})`;
+    const jit = hash(Math.floor(t * 8), 5) < 0.15 ? 6 : 0;
+    ctx.fillText('DREAM', hx + hw / 2 + jit, hy + hh * 0.33); ctx.fillText('IN COLOR', hx + hw / 2 - jit, hy + hh * 0.72);
+    ctx.shadowBlur = 0; ctx.globalCompositeOperation = 'source-over';
+  }
+}
+
+function drawCar(x, y, f, dir, c, t) {
+  const s = f * 1.4;
+  ctx.globalCompositeOperation = 'lighter';
+  const tl = 150 * f;
+  const g = ctx.createLinearGradient(x, y, x - dir * tl, y);
+  g.addColorStop(0, rgba('red', 0.7)); g.addColorStop(1, rgba('red', 0));
+  ctx.fillStyle = g; ctx.fillRect(dir > 0 ? x - tl : x, y - 1.5 * s, tl, 3 * s);
+  ctx.fillStyle = '#0d0b14'; ctx.globalCompositeOperation = 'source-over';
+  ctx.fillRect(x - 10 * s, y - 4 * s, 20 * s, 7 * s);
+  ctx.globalCompositeOperation = 'lighter';
+  glow(x + dir * 10 * s, y, 13 * s, c, 0.75);
+  glow(x - dir * 10 * s, y, 6 * s, 'red', 0.8);
+  ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.fillRect(x + dir * 10 * s - 1.5 * s, y - 1.2 * s, 3 * s, 2.4 * s);
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function drawCity(t, alpha, camX, camY) {
+  if (alpha <= 0) return;
+  ctx.save(); ctx.globalAlpha = alpha;
+  // sky: smog glow sits on the horizon and sinks as the camera tilts up; space shows through above
+  const hy = 860 + camY * 0.45;
+  const sky = ctx.createLinearGradient(0, hy - 1300, 0, hy);
+  sky.addColorStop(0, '#020208'); sky.addColorStop(0.55, '#0b0920'); sky.addColorStop(0.85, '#2a0f36'); sky.addColorStop(1, '#4a1a3e');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  drawStars(t, c01((camY - 900) / 1400) * 0.9 + 0.12, -camX * 0.05, camY * 0.1 - 300);
+  // the planet hangs in the sky
+  const px = 1480 - camX * 0.08, py = -1500 + camY * 0.3;
+  ctx.fillStyle = '#0a0c1c'; ctx.beginPath(); ctx.arc(px, py, 1750, 0, Math.PI * 2); ctx.fill();
+  ctx.globalCompositeOperation = 'lighter';
+  const ag = ctx.createRadialGradient(px, py, 1700, px, py, 1850);
+  ag.addColorStop(0, 'rgba(62,240,255,0)'); ag.addColorStop(0.35, 'rgba(62,240,255,0.35)'); ag.addColorStop(1, 'rgba(62,240,255,0)');
+  ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(px, py, 1850, 0, Math.PI * 2); ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+
+  drawLayer(L_FAR, camX, camY, t);
+  fog(H - 700 + camY * 0.6, H + camY * 0.6, '90,30,90', 0.35);
+  drawLayer(L_MID, camX, camY, t);
+  fog(H - 500 + camY * 0.85, H + 100 + camY * 0.85, '40,20,60', 0.4);
+  // traffic lanes
+  for (const c of cars) {
+    const x = wrap(c.x0 + c.v * t - camX * c.f, -300, W + 300);
+    const y = c.y + camY * c.f + Math.sin(t * 1.3 + c.bob) * 6;
+    if (y > -50 && y < H + 50) drawCar(x, y, c.f, Math.sign(c.v), c.c, t);
+  }
+  drawSpire(camX, camY, t);
+  // the smog deck the camera rises through
+  const sy = -900 + camY * 0.95;
+  const sg = ctx.createLinearGradient(0, sy - 350, 0, sy + 350);
+  sg.addColorStop(0, 'rgba(70,30,80,0)'); sg.addColorStop(0.5, 'rgba(90,40,100,0.55)'); sg.addColorStop(1, 'rgba(70,30,80,0)');
+  ctx.fillStyle = sg; ctx.fillRect(0, sy - 350, W, 700);
+  drawLayer(L_NEAR, camX, camY, t);
+  // the close car that whips past
+  const hp = prog(t, 8.0, 9.4);
+  if (hp > 0 && hp < 1) drawCar(-400 + hp * 2900, 560 + camY * 1.4 - Math.sin(hp * Math.PI) * 60, 3.2, 1, 'white', t);
+  // rain, in screen space; stops above the smog deck
+  const ra = 1 - c01((camY - 1500) / 600);
+  if (ra > 0) {
+    ctx.strokeStyle = `rgba(170,205,255,${0.22 * ra})`; ctx.lineWidth = 1.2; ctx.beginPath();
+    for (const d of rain) {
+      const y = wrap(d.y + d.sp * t, -100, H + 100), x = wrap(d.x - (y * 0.16), -100, W + 100);
+      ctx.moveTo(x, y); ctx.lineTo(x - d.len * 0.16, y - d.len);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---------- camera + frame ---------- */
+function render(t) {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#020205'; ctx.fillRect(0, 0, W, H);
+
+  // orbit (opening): slow push, then an exponential dive into the ring's front lights
+  if (t < 5.7) {
+    const push = 1 + 0.05 * smooth(t, 0, 4.6);
+    const dive = Math.pow(prog(t, 4.5, 5.55), 2.2);
+    drawOrbit(t, 1 - smooth(t, 5.3, 5.6), push * Math.exp(Math.log(14) * dive), 960, 922, 0);
+  }
+  // city: one continuous take, pan right onto the Spire, then tilt up its length into space
+  if (t > 5.25 && t < 17.8) {
+    const camX = 1500 * outQuad(prog(t, 5.3, 12.6));
+    let camY = 520 * (1 - outExpo(prog(t, 5.3, 7.0)));
+    camY += 3800 * Math.pow(prog(t, 12.4, 17.6), 2.2);
+    drawCity(t, smooth(t, 5.25, 5.5) * (1 - smooth(t, 17.1, 17.7)), camX, camY);
+  }
+  // orbit (end): the ring drops back into frame and settles
+  if (t > 17.0) {
+    const p = outExpo(prog(t, 17.1, 18.9));
+    drawOrbit(t, smooth(t, 17.1, 17.7), 1.12 - 0.12 * p + 0.03 * smooth(t, 18.9, 21), 960, 700, -760 * (1 - p));
+  }
+}
+gm.onFrame(render);
+
+/* ---------- neon titles: each letter strikes on like a gas tube ---------- */
+function neonOn(sel, t0, seed) {
+  const chars = [...document.querySelectorAll(sel + ' span')];
+  const on = chars.map((_, i) => t0 + hash(i, seed) * 0.7);
+  gm.onFrame(t => chars.forEach((c, i) => {
+    const d = t - on[i];
+    let a = d < 0 ? 0 : d < 0.25 ? (hash(Math.floor(t * 30), i + seed) < 0.5 ? 0.15 : 1) : 1;
+    if (d > 2.2 && i === 6 && Math.abs(Math.sin(t * 1.7)) > 0.97) a = 0.35;   // one tired letter buzzes
+    c.style.opacity = a;
+  }));
+}
+neonOn('#nameA', 0.9, 3);
+neonOn('#nameD', 18.3, 9);
+
+// timecode in the letterbox
+const tc = document.getElementById('tc'), rec = document.getElementById('rec');
+gm.onFrame(t => {
+  const f = Math.floor(t * 30), ss = Math.floor(f / 30), ff = f % 30;
+  tc.textContent = `00:${String(ss).padStart(2, '0')}:${String(ff).padStart(2, '0')}`;
+  rec.style.opacity = Math.floor(t * 1.5) % 2 ? 0.25 : 1;
+});
+
+/* ---------- choreography ---------- */
+const rise = { y: 70, opacity: 0, filter: 'blur(14px)', duration: 0.9, ease: 'expo.out' };
+const leave = { y: -50, opacity: 0, filter: 'blur(12px)', duration: 0.45, ease: 'power2.in' };
+gm.timeline('#main')
+  // A: orbit title
+  .fromTo('#titleA', { scale: 1.0 }, { scale: 1.04, duration: 4.4, ease: 'sine.inOut' }, 0)
+  .from('#hudA', { opacity: 0, y: 20, duration: 0.6, ease: 'expo.out' }, 0.3)
+  .from('#nameA', { letterSpacing: '0.32em', duration: 3.2, ease: 'expo.out' }, 0.9)
+  .from('#subA', rise, 2.0)
+  .to('#titleA', leave, 4.15)
+  // dive flash
+  .fromTo('.flash', { opacity: 0 }, { keyframes: [{ opacity: 0.9, duration: 0.18, ease: 'power2.in' }, { opacity: 0, duration: 0.55, ease: 'power2.out' }] }, 5.2)
+  // B: street caption
+  .from('#hudB', { opacity: 0, x: -30, duration: 0.6, ease: 'expo.out' }, 6.6)
+  .from('#lineB1', rise, 6.8)
+  .from('#lineB2', rise, 7.9)
+  .fromTo('#lineB2 em', { filter: 'brightness(0.6)' }, { filter: 'brightness(1.25)', duration: 0.3, ease: 'power2.out' }, 8.5)
+  .to('#capB', leave, 11.8)
+  // C: spire caption
+  .from('#hudC', { opacity: 0, x: -30, duration: 0.6, ease: 'expo.out' }, 13.2)
+  .from('#lineC', rise, 13.4)
+  .to('#capC', { y: 40, duration: 2.8, ease: 'sine.inOut' }, 13.4)
+  .to('#capC', leave, 16.2)
+  // D: end card
+  .from('#hudD', { opacity: 0, y: 20, duration: 0.6, ease: 'expo.out' }, 18.0)
+  .from('#nameD', { letterSpacing: '0.32em', duration: 2.6, ease: 'expo.out' }, 18.3)
+  .from('#subD', rise, 19.2)
+  .fromTo('#titleD', { scale: 1.0 }, { scale: 1.03, duration: 3, ease: 'sine.inOut' }, 18);
+// captions only exist while they play
+for (const [sel, a, b] of [['#titleA', 0, 4.7], ['#capB', 6.5, 12.3], ['#capC', 13.1, 16.7], ['#titleD', 17.9, 21]]) {
+  const el = document.querySelector(sel);
+  gm.onFrame(t => { el.style.visibility = (t >= a && t < b) ? 'visible' : 'hidden'; });
+}
+</script>
 </body>
 </html>
